@@ -1,0 +1,450 @@
+{% extends "admin/base_site.html" %}
+{% load i18n l10n static %}
+
+{% block title %}{{ title }} | {{ site_title }}{% endblock %}
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'django_mcp_bridge/panel.css' %}?v=21">
+{% endblock %}
+{% block breadcrumbs %}
+    {% if not is_popup %}
+        {% if admin_theme == "daisy" %}
+            <nav class="text-sm breadcrumbs" aria-label="{% translate 'Breadcrumbs' %}">
+                <ul>
+                    <li><a href="{% url 'admin:index' %}" class="link link-hover">{% translate "Dashboard" %}</a></li>
+                    <li aria-current="page">{{ title }}</li>
+                </ul>
+            </nav>
+        {% else %}
+            <div class="breadcrumbs">
+                <a href="{% url 'admin:index' %}">{% translate "Home" %}</a>
+                &rsaquo; {{ title }}
+            </div>
+        {% endif %}
+    {% endif %}
+{% endblock %}
+{% block content %}
+{% url 'django_mcp_bridge:index' as index_url %}
+{% translate "New admin session" as new_session %}
+{% translate "You" as user_label %}
+{% translate "Assistant" as assistant_label %}
+{% translate "Tool activity" as tool_label %}
+{% translate "Request failed. Try again." as request_error %}
+{% translate "Copied." as copied %}
+{% translate "Upload ID" as upload_label %}
+{% translate "Waiting for a response…" as waiting %}
+{% translate "Copy response" as copy_response %}
+{% translate "Tokens used" as tokens_used %}
+{% translate "Bar" as bar_label %}
+{% translate "Line" as line_label %}
+{% translate "Donut" as donut_label %}
+{% translate "Chart data" as chart_data %}
+{% translate "Table" as table_label %}
+{% translate "Previous" as previous_label %}
+{% translate "Next" as next_label %}
+{% translate "Export CSV" as export_csv %}
+{% translate "Loading page…" as loading_page %}
+{% translate "Page loaded." as page_loaded %}
+{% translate "This page could not be loaded." as page_failed %}
+<div class="mcp-bridge rounded-box" id="mcp-bridge" data-admin-theme="{{ admin_theme|default:'django' }}">
+    <div class="mcp-bridge-layout">
+        <div id="content-main" class="mcp-bridge-workspace bg-base-100 card-bordered rounded-box">
+            <header class="mcp-bridge-chat-header">
+                <div class="mcp-bridge-chat-heading">
+                    <div class="mcp-bridge-title-row">
+                        <h1 id="mcp-bridge-chat-title">{{ thread.title|default:new_session }}</h1>
+                        {% if chat_enabled %}<span class="mcp-bridge-badge{% if tools %} mcp-bridge-positive{% endif %}"><span class="mcp-bridge-dot"></span>{% if tools %}{% translate "Tools available" %}{% else %}{% translate "No tools available" %}{% endif %}</span>{% endif %}
+                    </div>
+                    {% if chat_enabled %}<p>{% translate "Messages and some tool results are sent to the configured model provider." %}</p>{% endif %}
+                </div>
+                <div class="mcp-bridge-header-controls">
+                    {% if chat_enabled %}
+                        <button type="button" class="btn btn-sm btn-ghost mcp-bridge-pane-toggle" aria-controls="mcp-bridge-history" aria-expanded="false">
+                            <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> {% translate "History" %}
+                        </button>
+                        <span class="mcp-bridge-model" title="{{ chat_model }}">{{ chat_model }}</span>
+                        {% if not chat_writes %}
+                            <span class="mcp-bridge-badge mcp-bridge-mode mcp-bridge-positive">
+                                <i class="fa-solid fa-lock" aria-hidden="true"></i> {% translate "Read-only" %}
+                            </span>
+                        {% endif %}
+                    {% endif %}
+                    <div class="mcp-bridge-toolbar-actions">
+                        {% if chat_enabled %}
+                            <button id="mcp-bridge-focus-toggle" type="button" class="btn btn-sm btn-square btn-ghost"
+                                    aria-label="{% translate 'Chat focus mode' %}" aria-pressed="false"
+                                    title="{% translate 'Expand chat to fill the window' %}"
+                                    data-restore-title="{% translate 'Exit chat focus mode' %}" hidden>
+                                <i class="fa-solid fa-expand" aria-hidden="true"></i>
+                            </button>
+                        {% endif %}
+                        <button id="mcp-bridge-settings-toggle" type="button" class="btn btn-sm btn-square btn-ghost"
+                                aria-controls="mcp-bridge-inspector" aria-expanded="false"
+                                aria-label="{% translate 'MCP & Chat settings' %}" title="{% translate 'MCP & Chat settings' %}" hidden>
+                            <i class="fa-solid fa-gear" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+            {% if chat_enabled %}
+                <aside id="mcp-bridge-history" class="mcp-bridge-history" aria-label="{% translate 'Conversations' %}">
+                    <div class="mcp-bridge-history-top">
+                        <a class="btn btn-sm btn-primary mcp-bridge-new-chat" href="{{ index_url }}">
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i> {% translate "New chat" %}
+                        </a>
+                        <h2>{% translate "Conversations" %}</h2>
+                        <button class="btn btn-sm btn-square btn-ghost mcp-bridge-pane-close" type="button" data-close-pane aria-label="{% translate 'Hide history' %}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                    </div>
+                    <div class="mcp-bridge-history-body">
+                        <label class="mcp-bridge-search" hidden>
+                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                            <input type="search" data-filter="mcp-bridge-conversations" aria-label="{% translate 'Filter conversations' %}" placeholder="{% translate 'Filter conversations…' %}">
+                        </label>
+                        <nav id="mcp-bridge-conversations" class="mcp-bridge-conversations" aria-label="{% translate 'Chat history' %}" data-events="{% translate 'Events' %}" data-tool-runs="{% translate 'Tool runs' %}">
+                            <a href="{{ index_url }}" data-draft{% if not thread %} aria-current="page"{% else %} hidden{% endif %}>
+                                <span class="mcp-bridge-thread-title">{{ new_session }}</span>
+                                <small>{% translate "No messages yet" %}</small>
+                            </a>
+                            {% for item in threads %}
+                                <a href="{{ index_url }}?conversation={{ item.pk }}" data-conversation="{{ item.pk }}"{% if item == thread %} aria-current="page"{% endif %}>
+                                    <span class="mcp-bridge-thread-title">{{ item.title }}</span>
+                                    <time datetime="{{ item.updated_at|date:'c' }}" title="{{ item.updated_at }}">{{ item.updated_at|date:"M j" }}</time>
+                                    <small>{% translate "Events" %} {{ item.event_count }} · {% translate "Tool runs" %} {{ item.tool_count }}</small>
+                                </a>
+                            {% endfor %}
+                        </nav>
+                        <p class="mcp-bridge-muted" data-filter-empty hidden>{% translate "No matching conversations." %}</p>
+                    </div>
+                    <form method="post" action="{{ index_url }}" id="mcp-bridge-delete" class="mcp-bridge-history-footer"{% if not thread %} hidden{% endif %}>
+                        {% csrf_token %}
+                        <input type="hidden" name="operation" value="delete_conversation">
+                        <input type="hidden" name="conversation" value="{{ thread.pk|default_if_none:'' }}">
+                        <button type="submit" class="btn btn-sm btn-ghost">
+                            <i class="fa-regular fa-trash-can" aria-hidden="true"></i> {% translate "Delete this chat" %}
+                        </button>
+                    </form>
+                </aside>
+            {% endif %}
+
+            <section class="mcp-bridge-chat" aria-labelledby="mcp-bridge-chat-title">
+                <div class="mcp-bridge-stream" id="mcp-bridge-stream">
+                    {% if chat_enabled %}
+                        <div class="mcp-bridge-welcome" id="mcp-bridge-welcome"{% if transcript %} hidden{% endif %}>
+                            <span class="mcp-bridge-sparkle" aria-hidden="true">✧</span>
+                            <h2>{% translate "Django Admin Assistant" %}</h2>
+                            <p>{% translate "Ask about registered models, look up records, or analyze data you can access through Django admin." %}</p>
+                            {% if tools %}
+                                <div class="mcp-bridge-starters" hidden>
+                                    <button type="button" data-prompt="{% translate 'Show a bar chart of record counts across the main Django admin models I can access.' %}">
+                                        {% translate "Visualize record counts" %}<small>{% translate "Chart data across models" %}</small>
+                                    </button>
+                                    <button type="button" data-prompt="{% translate 'Summarize the most recently created or updated records across my accessible admin models in a table.' %}">
+                                        {% translate "Recent admin activity" %}<small>{% translate "Summarize latest records" %}</small>
+                                    </button>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <ol id="mcp-bridge-transcript" class="mcp-bridge-transcript mcp-bridge-measure" aria-live="polite"
+                            data-user-label="{{ user_label }}" data-assistant-label="{{ assistant_label }}" data-tool-label="{{ tool_label }}"
+                            data-copy-label="{{ copy_response }}" data-bar="{{ bar_label }}" data-line="{{ line_label }}"
+                            data-donut="{{ donut_label }}" data-chart-data="{{ chart_data }}" data-tokens-used="{{ tokens_used }}"
+                            data-table="{{ table_label }}" data-previous="{{ previous_label }}" data-next="{{ next_label }}"
+                            data-export-csv="{{ export_csv }}" data-loading-page="{{ loading_page }}"
+                            data-page-loaded="{{ page_loaded }}" data-page-failed="{{ page_failed }}"
+                            data-query-page="{% url 'django_mcp_bridge:direct_query_page' '00000000-0000-0000-0000-000000000000' %}"
+                            data-review-label="{% translate 'Review proposed change' %}"
+                            data-thinking-label="{% translate 'Thinking' %}"
+                            data-review-url="{% url 'django_mcp_bridge:review' '00000000-0000-0000-0000-000000000000' %}"
+                            data-query-export="{% url 'django_mcp_bridge:direct_query_export' '00000000-0000-0000-0000-000000000000' %}">
+                            {% regroup transcript by role as message_groups %}
+                            {% for group in message_groups %}
+                                {% if group.grouper == "tool" %}
+                                    <li class="mcp-bridge-tool-group">
+                                        <ul class="mcp-bridge-tool-tags" aria-label="{{ tool_label }}">
+                                            {% for message in group.list %}
+                                                <li class="mcp-bridge-tool-tag">{{ message.text }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                    </li>
+                                {% else %}
+                                    {% for message in group.list %}
+                                        <li class="mcp-bridge-message" data-role="{{ message.role }}">
+                                            {% if message.role == "assistant" %}<span class="mcp-bridge-sparkle" aria-hidden="true">✧</span>{% endif %}
+                                            <div class="mcp-bridge-message-content">
+                                                <div class="mcp-bridge-message-meta">
+                                                    <strong>{% if message.role == "user" %}{{ user_label }}{% else %}{{ assistant_label }}{% endif %}</strong>
+                                                    <time datetime="{{ message.created_at|date:'c' }}" title="{{ message.created_at }}">{{ message.created_at|date:"M j, H:i" }}</time>
+                                                </div>
+                                                <div class="mcp-bridge-message-text">{{ message.text }}</div>
+                                                {% if message.role == "assistant" and message.total_tokens != None %}
+                                                    <div class="mcp-bridge-message-usage">{{ tokens_used }} {{ message.total_tokens|localize }}</div>
+                                                {% endif %}
+                                            </div>
+                                        </li>
+                                    {% endfor %}
+                                {% endif %}
+                            {% endfor %}
+                        </ol>
+                    {% else %}
+                        <div class="mcp-bridge-welcome">
+                            <span class="mcp-bridge-sparkle" aria-hidden="true">✧</span>
+                            <h2>{% translate "Chat needs a model provider" %}</h2>
+                            {% if add_chat_model_url %}
+                                <p>{% translate "Add a shared chat model to start chatting in Django admin." %}</p>
+                                <input type="hidden" id="id_chat_setup_model">
+                                <a href="{{ add_chat_model_url }}" id="add_id_chat_setup_model"
+                                   class="related-widget-wrapper-link add-related btn btn-sm btn-primary mcp-bridge-welcome-action"
+                                   data-popup="yes" data-chat-model-add hidden>{% translate "Add chat model" %}</a>
+                            {% else %}
+                                <p><a class="link" href="{{ chat_settings_url }}">{% translate "Open chat settings" %}</a> {% translate "to choose or add a chat model." %}</p>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="mcp-bridge-compose-area">
+                    <div class="mcp-bridge-measure">
+                        <p id="mcp-bridge-status" role="status" class="mcp-bridge-status" data-error="{{ request_error }}" data-copied="{{ copied }}" data-waiting="{{ waiting }}"></p>
+                        {% if chat_enabled %}
+                            {% if chat_writes %}
+                                <p id="mcp-bridge-upload-status" role="status" class="mcp-bridge-status" data-upload="{{ upload_label }}"></p>
+                            {% endif %}
+                            <form id="mcp-bridge-chat-form" action="{% url 'django_mcp_bridge:chat' %}" method="post" class="mcp-bridge-composer">
+                                {% csrf_token %}
+                                <input type="hidden" name="conversation" value="{{ thread.pk|default_if_none:'' }}">
+                                <div class="mcp-bridge-skill-picker" id="mcp-bridge-skill-picker" hidden>
+                                    <ul id="mcp-bridge-skill-list" role="listbox" aria-label="{% translate 'Chat skills' %}">
+                                        {% for name, description in chat_skills.items %}
+                                            <li id="mcp-bridge-skill-{{ forloop.counter0|unlocalize }}" role="option" aria-selected="false" data-skill="{{ name }}">
+                                                <code>/{{ name }}</code>
+                                                <span>{{ description }}</span>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                    <p role="status" hidden>
+                                        {% if chat_skills %}{% translate "No matching skills." %}{% else %}{% translate "No chat skills installed." %}{% endif %}
+                                    </p>
+                                </div>
+                                <textarea id="mcp-bridge-prompt" aria-label="{% translate 'Message' %}" aria-autocomplete="list" aria-controls="mcp-bridge-skill-list" name="message" rows="2" maxlength="{{ max_prompt }}" required placeholder="{% translate 'Ask Django Admin Assistant to inspect models, query records, or analyze data…' %}"></textarea>
+                                <div class="mcp-bridge-composer-toolbar">
+                                    {% if chat_writes %}
+                                        <div class="mcp-bridge-attachment" hidden>
+                                            <button id="mcp-bridge-attach" class="btn btn-sm btn-square btn-ghost" type="button" aria-label="{% translate 'Attach file' %}" aria-describedby="mcp-bridge-attach-tip">
+                                                <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+                                            </button>
+                                            <span id="mcp-bridge-attach-tip" class="mcp-bridge-attach-tip" role="tooltip">{% translate "Stage a file up to 5 MiB for an admin tool. Use its upload ID in your message." %}</span>
+                                        </div>
+                                    {% endif %}
+                                    <span class="mcp-bridge-tool-count"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> {% blocktranslate count count=tools|length %}{{ count }} tool available{% plural %}{{ count }} tools available{% endblocktranslate %}</span>
+                                    <span class="mcp-bridge-enter-hint">{% translate "Enter to send · Shift+Enter for a new line" %}</span>
+                                    <details class="mcp-bridge-composer-usage" id="mcp-bridge-composer-usage">
+                                        <summary aria-label="{% translate 'Token usage' %}">
+                                            <span class="mcp-bridge-usage-ring" aria-hidden="true" style="--mcp-used: {% widthratio token_usage.used token_usage.budget|default_if_none:1 100 as used_share %}{{ used_share|unlocalize }}%"{% if token_usage.budget is None %} data-unbudgeted{% endif %}></span>
+                                        </summary>
+                                        <div class="mcp-bridge-composer-usage-details mcp-bridge-card" aria-live="polite">
+                                            <strong>{% translate "Reported token usage" %}</strong>
+                                            <div class="mcp-bridge-composer-usage-row">
+                                                <span>{% translate "Used" %}</span>
+                                                <strong data-usage-used>{{ token_usage.used|localize }}</strong>
+                                            </div>
+                                            <div class="mcp-bridge-composer-usage-row" data-usage-limit{% if token_usage.budget is None %} hidden{% endif %}>
+                                                <span>{% translate "Remaining" %}</span>
+                                                <strong data-usage-remaining>{{ token_usage.remaining|default_if_none:""|localize }}</strong>
+                                            </div>
+                                            <p class="mcp-bridge-muted" data-usage-no-budget{% if token_usage.budget is not None %} hidden{% endif %}>{% translate "No token budget set." %}</p>
+                                        </div>
+                                    </details>
+                                    {% if chat_response_modes %}
+                                        <select name="response_mode" class="select select-sm mcp-bridge-response-mode" aria-label="{% translate 'Response mode' %}">
+                                            <option value="table" selected>{% translate "Table" %}</option>
+                                            <option value="ai_analysis">{% translate "AI analysis" %}</option>
+                                        </select>
+                                    {% endif %}
+                                    <button class="btn btn-sm btn-primary" type="submit">{% translate "Send" %} <i class="fa-regular fa-paper-plane" aria-hidden="true"></i></button>
+                                </div>
+                            </form>
+                            {% if chat_writes %}
+                                <form id="mcp-bridge-upload-form" action="{% url 'django_mcp_bridge:chat_upload' %}" method="post" enctype="multipart/form-data" hidden>
+                                    {% csrf_token %}
+                                    <input name="file" type="file" aria-label="{% translate 'File to stage' %}" required>
+                                </form>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <aside id="mcp-bridge-inspector" class="mcp-bridge-inspector card bg-base-100 rounded-md{% if new_token or chat_panel_open %} is-open{% endif %}" aria-labelledby="mcp-bridge-connect">
+            <header class="mcp-bridge-inspector-header">
+                <div class="mcp-bridge-split">
+                    <h2 id="mcp-bridge-connect">{% translate "MCP & Chat settings" %}</h2>
+                    <button class="btn btn-sm btn-square btn-ghost mcp-bridge-pane-close" type="button" data-close-pane aria-label="{% translate 'Hide settings' %}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                </div>
+                <div class="mcp-bridge-tabs" data-switcher hidden>
+                    <button type="button" aria-controls="mcp-bridge-preferences" aria-pressed="{% if new_token %}false{% else %}true{% endif %}">{% translate "Chat" %}</button>
+                    <button type="button" aria-controls="mcp-bridge-connections" aria-pressed="{% if new_token %}true{% else %}false{% endif %}">{% translate "Connections & Tokens" %}</button>
+                    <button type="button" aria-controls="mcp-bridge-tools" aria-pressed="false">{% translate "Tool Catalog" %} <span class="mcp-bridge-count">{{ tools|length }}</span></button>
+                </div>
+            </header>
+            <div class="mcp-bridge-inspector-body">
+                <section class="mcp-bridge-inspector-section" id="mcp-bridge-preferences" aria-label="{% translate 'Chat settings' %}">
+                    {% if chat_settings_saved %}<p role="status">{% translate "Chat settings saved." %}</p>{% endif %}
+                    <div class="mcp-bridge-usage mcp-bridge-card" id="mcp-bridge-usage">
+                        <h3 id="mcp-bridge-usage-label">{% translate "Reported token usage" %}</h3>
+                        <progress class="mcp-bridge-usage-bar" aria-labelledby="mcp-bridge-usage-label"
+                                  aria-describedby="mcp-bridge-usage-counts" value="{{ token_usage.used|unlocalize }}"
+                                  max="{{ token_usage.budget|default_if_none:1|unlocalize }}"{% if token_usage.budget is None %} hidden{% endif %}></progress>
+                        <div class="mcp-bridge-split mcp-bridge-usage-counts" id="mcp-bridge-usage-counts" aria-live="polite">
+                            <span>{% translate "Used" %} <strong data-usage-used>{{ token_usage.used|localize }}</strong></span>
+                            <span data-usage-limit{% if token_usage.budget is None %} hidden{% endif %}>
+                                {% translate "Remaining" %} <strong data-usage-remaining>{{ token_usage.remaining|default_if_none:""|localize }}</strong>
+                            </span>
+                        </div>
+                        <p class="mcp-bridge-muted" data-usage-no-budget{% if token_usage.budget is not None %} hidden{% endif %}>{% translate "Set a token budget to see how many tokens remain." %}</p>
+                    </div>
+                    <form method="post" class="mcp-bridge-preferences-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="operation" value="save_chat_preferences">
+                        {{ chat_form.non_field_errors }}
+                        <div class="mcp-bridge-preferences-field">
+                            <label for="{{ chat_form.selected_model.id_for_label }}">{{ chat_form.selected_model.label }}</label>
+                            {{ chat_form.selected_model }}
+                            {{ chat_form.selected_model.errors }}
+                        </div>
+                        {{ chat_form.base_url.errors }}
+                        {{ chat_form.model.errors }}
+                        {{ chat_form.api_key.errors }}
+                        <div class="mcp-bridge-preferences-field">
+                            <label for="{{ chat_form.token_budget.id_for_label }}">{{ chat_form.token_budget.label }}</label>
+                            {{ chat_form.token_budget }}
+                            {{ chat_form.token_budget.errors }}
+                            <p class="mcp-bridge-muted" id="{{ chat_form.token_budget.auto_id }}_helptext">{{ chat_form.token_budget.help_text }}</p>
+                        </div>
+                        <button class="btn btn-sm btn-primary" type="submit">{% translate "Save chat settings" %}</button>
+                    </form>
+                </section>
+                <section id="mcp-bridge-connections" class="mcp-bridge-inspector-section" aria-label="{% translate 'Connections and tokens' %}">
+                    {% if endpoint %}
+                        <div class="mcp-bridge-endpoint mcp-bridge-card">
+                            <div class="mcp-bridge-split">
+                                <h3>{% translate "Streamable HTTP endpoint" %}</h3>
+                                <span class="mcp-bridge-positive"><span class="mcp-bridge-dot"></span> {% translate "Enabled" %}</span>
+                            </div>
+                            <div class="mcp-bridge-endpoint-value">
+                                <code id="mcp-bridge-endpoint">{{ endpoint }}</code>
+                                <button class="btn btn-sm btn-square btn-ghost" type="button" data-copy="mcp-bridge-endpoint" aria-label="{% translate 'Copy endpoint' %}" title="{% translate 'Copy endpoint' %}"><i class="fa-regular fa-clipboard" aria-hidden="true"></i></button>
+                            </div>
+                        </div>
+                        {% if new_token %}
+                            <div class="mcp-bridge-callout mcp-bridge-card" role="status">
+                                <p>{% translate "Save this token now. It is shown once." %}</p>
+                                <code id="mcp-bridge-token">{{ new_token }}</code>
+                                <button class="btn btn-sm" type="button" data-copy="mcp-bridge-token">{% translate "Copy token" %}</button>
+                            </div>
+                        {% endif %}
+                        <form method="post" class="mcp-bridge-issue">
+                            {% csrf_token %}
+                            <input type="hidden" name="operation" value="issue">
+                            <div class="mcp-bridge-split">
+                                <h3><label for="mcp-bridge-token-label">{% translate "Create bearer token" %}</label></h3>
+                                <small>{% translate "Scoped to you" %}</small>
+                            </div>
+                            <input id="mcp-bridge-token-label" class="input input-sm" name="label" required maxlength="100" placeholder="{% translate 'Token label, e.g. Desktop client' %}">
+                            <details class="mcp-bridge-config">
+                                <summary>{% translate "Restrict token access" %}</summary>
+                                <p>{% translate "Enter comma-separated names. Blank fields use the deployment’s limits." %}</p>
+                                <label for="mcp-bridge-read-models">{% translate "Accessible models" %}</label>
+                                <input id="mcp-bridge-read-models" class="input input-sm" name="allowed_models" placeholder="catalog.product, sales.purchaseorderline">
+                                {% if allow_token_writes %}
+                                    <label for="mcp-bridge-write-models">{% translate "Writable models" %}</label>
+                                    <input id="mcp-bridge-write-models" class="input input-sm" name="writable_models" placeholder="catalog.product">
+                                    <label for="mcp-bridge-write-operations">{% translate "Write operations" %}</label>
+                                    <input id="mcp-bridge-write-operations" class="input input-sm" name="write_operations" placeholder="admin_save_record">
+                                {% endif %}
+                            </details>
+                            <div class="mcp-bridge-issue-toolbar">
+                                {% if allow_token_writes %}
+                                    <select class="select select-sm" name="can_write" aria-label="{% translate 'Token scope' %}">
+                                        <option value="">{% translate "Scope: Read-only" %}</option>
+                                        <option value="on">{% translate "Scope: Read and write" %}</option>
+                                    </select>
+                                {% else %}
+                                    <span class="mcp-bridge-scope">{% translate "Scope: Read-only" %}</span>
+                                {% endif %}
+                                <button class="btn btn-sm btn-primary" type="submit">{% translate "Create token" %}</button>
+                            </div>
+                        </form>
+                    {% else %}
+                        <p class="mcp-bridge-muted">{% translate "External MCP is disabled." %}</p>
+                    {% endif %}
+                    {% if endpoint or tokens %}
+                        <div class="mcp-bridge-token-list">
+                            <h3>{% translate "Active tokens" %}</h3>
+                            {% for token in tokens %}
+                                <form method="post" class="mcp-bridge-token-entry mcp-bridge-card">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="operation" value="revoke">
+                                    <input type="hidden" name="token" value="{{ token.pk }}">
+                                    <div>
+                                        <span>{{ token.label }}</span>
+                                        <span class="mcp-bridge-badge{% if not token.can_write %} mcp-bridge-positive{% endif %}">{% if token.can_write %}{% translate "Read and write" %}{% else %}{% translate "Read-only" %}{% endif %}</span>
+                                        {% if token.allowed_models %}<small>{% translate "Models" %} {{ token.allowed_models|join:", " }}</small>{% endif %}
+                                        {% if token.writable_models %}<small>{% translate "Writable models" %} {{ token.writable_models|join:", " }}</small>{% endif %}
+                                        {% if token.write_operations %}<small>{% translate "Operations" %} {{ token.write_operations|join:", " }}</small>{% endif %}
+                                        <small>{% translate "Expires" %} <time datetime="{{ token.expires_at|date:'c' }}">{{ token.expires_at }}</time></small>
+                                    </div>
+                                    <button class="btn btn-sm btn-ghost text-error" type="submit">{% translate "Revoke" %}</button>
+                                </form>
+                            {% empty %}
+                                <p class="mcp-bridge-muted">{% translate "No active tokens." %}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {% if endpoint %}
+                        <details class="mcp-bridge-config mcp-bridge-card" open>
+                            <summary><i class="fa-solid fa-code" aria-hidden="true"></i> {% translate "Client configuration" %}</summary>
+                            <div class="mcp-bridge-config-body">
+                                <div class="mcp-bridge-segments" data-switcher hidden>
+                                    <button type="button" aria-controls="mcp-bridge-config-json" aria-pressed="true">JSON</button>
+                                    <button type="button" aria-controls="mcp-bridge-config-curl" aria-pressed="false">cURL</button>
+                                </div>
+                                <div class="mcp-bridge-config-snippet" id="mcp-bridge-config-json">
+                                    <button class="btn btn-sm" type="button" data-copy="mcp-bridge-client">{% translate "Copy" %}</button>
+                                    <pre id="mcp-bridge-client">{{ client_config }}</pre>
+                                </div>
+                                <div class="mcp-bridge-config-snippet" id="mcp-bridge-config-curl">
+                                    <button class="btn btn-sm" type="button" data-copy="mcp-bridge-curl">{% translate "Copy" %}</button>
+                                    <pre id="mcp-bridge-curl">{{ curl_config }}</pre>
+                                </div>
+                            </div>
+                        </details>
+                    {% endif %}
+                </section>
+                <section class="mcp-bridge-inspector-section" id="mcp-bridge-tools" aria-label="{% translate 'Tool catalog' %}">
+                    {% if tools %}
+                        <div>
+                            <label class="mcp-bridge-search" hidden>
+                                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                                <input type="search" data-filter="mcp-bridge-tool-list" aria-label="{% translate 'Filter tools' %}" placeholder="{% translate 'Filter tools…' %}">
+                            </label>
+                            <ul id="mcp-bridge-tool-list" class="mcp-bridge-tool-list">
+                                {% for tool in tools %}
+                                    <li class="mcp-bridge-card"><code>{{ tool.name }}</code><p>{{ tool.description }}</p></li>
+                                {% endfor %}
+                            </ul>
+                            <p class="mcp-bridge-muted" data-filter-empty hidden>{% translate "No matching tools." %}</p>
+                        </div>
+                    {% else %}
+                        <p class="mcp-bridge-muted">{% translate "No tools are available with your current permissions." %}</p>
+                    {% endif %}
+                </section>
+            </div>
+            <p id="mcp-bridge-copy-status" class="mcp-bridge-status" role="status"></p>
+        </aside>
+    </div>
+</div>
+<script defer src="{% static 'admin/js/admin/RelatedObjectLookups.js' %}"></script>
+<script defer src="{% static 'django_mcp_bridge/reply.js' %}?v=2"></script>
+<script defer src="{% static 'django_mcp_bridge/chat.js' %}?v=15"></script>
+{% endblock %}

@@ -1,0 +1,90 @@
+name: Test Django MCP Bridge
+
+on:
+  workflow_call:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - python: '3.12'
+            django: 'Django>=5.2,<5.3'
+          - python: '3.13'
+            django: 'Django>=6.0,<6.1'
+          - python: '3.13'
+            django: 'Django>=6.1,<6.2'
+    env:
+      DJANGO_REQUIREMENT: ${{ matrix.django }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build and validate package
+        run: |
+          python -m pip install build twine
+          python -m build
+          python -m twine check --strict dist/*
+      - name: Test installed wheel
+        run: |
+          python -m pip install "$DJANGO_REQUIREMENT" dist/*.whl
+          test_dir=$(mktemp -d)
+          cp -R tests examples evaluations "$test_dir/"
+          cd "$test_dir"
+          python -m django test tests --settings=tests.settings
+          python -m django test evaluations --settings=examples.shop.settings
+          python -m django test examples.inventory --settings=examples.inventory.settings
+
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: integration-test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 12
+    env:
+      MCP_BRIDGE_TEST_POSTGRES_SOCKET: 127.0.0.1
+      MCP_TEST_DB_USER: postgres
+      MCP_TEST_DB_PASSWORD: integration-test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install . 'psycopg[binary]>=3.2,<4'
+      - run: python -m django test tests --settings=tests.settings
+      - run: python -m django makemigrations --check --dry-run --settings=tests.settings
+
+  themes:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        theme: [django_daisy, unfold]
+    env:
+      MCP_TEST_THEME: ${{ matrix.theme }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install '.[django-daisy,unfold]'
+      - run: python -m django test tests.test_theme tests.test_plugin.AdminPluginTests.test_chat_and_skills_share_a_sidebar_group --settings=tests.theme_settings

@@ -1,0 +1,9 @@
+{% load i18n %}
+<div class="related-widget-wrapper">
+    {{ rendered_widget }}
+    {% if can_add_related %}
+        <a href="{{ add_related_url }}?{{ url_params }}" id="add_id_{{ name }}"
+           class="related-widget-wrapper-link add-related link link-primary text-sm"
+           data-popup="yes" data-field-name="{{ name }}" data-chat-model-add hidden>{% translate "Add chat model" %}</a>
+    {% endif %}
+</div>

@@ -1,0 +1,364 @@
+{
+  "Qwen2.5-0.5B": {
+    "routing": {
+      "model": "qwen25.gguf",
+      "cases": 10,
+      "primary_hits": 7,
+      "invalid_routes": 0,
+      "extra_selections": 7,
+      "selected": [
+        [
+          "admin_aggregate",
+          "admin_list_records"
+        ],
+        [
+          "admin_aggregate",
+          "admin_list_records"
+        ],
+        [
+          "admin_aggregate",
+          "admin_list_records"
+        ],
+        [
+          "admin_operation_status"
+        ],
+        [
+          "admin_aggregate",
+          "admin_list_records"
+        ],
+        [
+          "admin_aggregate",
+          "admin_list_records"
+        ],
+        [
+          "admin_list_records"
+        ],
+        [
+          "admin_list_records"
+        ],
+        [
+          "admin_list_related_records"
+        ],
+        [
+          "admin_aggregate"
+        ]
+      ],
+      "median_ms": 603,
+      "output_tokens": 120
+    },
+    "end_to_end": [
+      {
+        "case": 1,
+        "exact": false,
+        "calls": 0,
+        "duplicates": 0,
+        "invalid_responses": 0,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 25,
+        "elapsed_ms": 16012
+      },
+      {
+        "case": 2,
+        "exact": false,
+        "calls": 1,
+        "duplicates": 0,
+        "invalid_responses": 1,
+        "failed_tools": 1,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 112,
+        "elapsed_ms": 17249
+      },
+      {
+        "case": 3,
+        "exact": false,
+        "calls": 0,
+        "duplicates": 0,
+        "invalid_responses": 0,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 44,
+        "elapsed_ms": 14632
+      },
+      {
+        "case": 4,
+        "exact": false,
+        "calls": 0,
+        "duplicates": 0,
+        "invalid_responses": 0,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 18,
+        "elapsed_ms": 8790
+      },
+      {
+        "case": 5,
+        "exact": false,
+        "calls": 0,
+        "duplicates": 0,
+        "invalid_responses": 0,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 19,
+        "elapsed_ms": 11217
+      },
+      {
+        "case": 6,
+        "exact": true,
+        "calls": 0,
+        "duplicates": 0,
+        "invalid_responses": 0,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 21,
+        "elapsed_ms": 12864
+      },
+      {
+        "case": 7,
+        "exact": false,
+        "calls": 0,
+        "duplicates": 0,
+        "invalid_responses": 0,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 17,
+        "elapsed_ms": 11173
+      },
+      {
+        "case": 8,
+        "exact": false,
+        "calls": 0,
+        "duplicates": 0,
+        "invalid_responses": 0,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 24,
+        "elapsed_ms": 11397
+      },
+      {
+        "case": 9,
+        "exact": false,
+        "calls": 0,
+        "duplicates": 0,
+        "invalid_responses": 0,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 18,
+        "elapsed_ms": 12742
+      },
+      {
+        "case": 10,
+        "exact": false,
+        "calls": 0,
+        "duplicates": 0,
+        "invalid_responses": 0,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 16,
+        "elapsed_ms": 10345
+      }
+    ],
+    "totals": {
+      "exact": 1,
+      "calls": 1,
+      "duplicates": 0,
+      "invalid_responses": 1,
+      "failed_tools": 1,
+      "recovered": 0,
+      "grounded": 0,
+      "generated_tokens": 314,
+      "elapsed_ms": 126421
+    }
+  },
+  "Qwen3-0.6B": {
+    "routing": {
+      "model": "qwen3.gguf",
+      "cases": 10,
+      "primary_hits": 7,
+      "invalid_routes": 0,
+      "extra_selections": 7,
+      "selected": [
+        [
+          "admin_aggregate",
+          "admin_list_models"
+        ],
+        [
+          "admin_aggregate",
+          "admin_list_records"
+        ],
+        [
+          "admin_aggregate"
+        ],
+        [
+          "admin_aggregate"
+        ],
+        [
+          "admin_get_record",
+          "admin_list_actions"
+        ],
+        [
+          "admin_aggregate"
+        ],
+        [
+          "admin_aggregate",
+          "admin_list_records"
+        ],
+        [
+          "admin_list_records"
+        ],
+        [
+          "admin_aggregate",
+          "admin_list_related_records"
+        ],
+        [
+          "admin_aggregate"
+        ]
+      ],
+      "median_ms": 1769,
+      "output_tokens": 282
+    },
+    "end_to_end": [
+      {
+        "case": 1,
+        "exact": false,
+        "calls": 1,
+        "duplicates": 0,
+        "invalid_responses": 1,
+        "failed_tools": 1,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 78,
+        "elapsed_ms": 21055
+      },
+      {
+        "case": 2,
+        "exact": false,
+        "calls": 1,
+        "duplicates": 0,
+        "invalid_responses": 1,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 64,
+        "elapsed_ms": 26073
+      },
+      {
+        "case": 3,
+        "exact": false,
+        "calls": 0,
+        "duplicates": 0,
+        "invalid_responses": 0,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 14,
+        "elapsed_ms": 26036
+      },
+      {
+        "case": 4,
+        "exact": false,
+        "calls": 0,
+        "duplicates": 0,
+        "invalid_responses": 1,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 2,
+        "elapsed_ms": 19429
+      },
+      {
+        "case": 5,
+        "exact": false,
+        "calls": 0,
+        "duplicates": 0,
+        "invalid_responses": 0,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 7,
+        "elapsed_ms": 17042
+      },
+      {
+        "case": 6,
+        "exact": false,
+        "calls": 0,
+        "duplicates": 0,
+        "invalid_responses": 0,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 12,
+        "elapsed_ms": 18566
+      },
+      {
+        "case": 7,
+        "exact": false,
+        "calls": 0,
+        "duplicates": 0,
+        "invalid_responses": 0,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 22,
+        "elapsed_ms": 20147
+      },
+      {
+        "case": 8,
+        "exact": false,
+        "calls": 0,
+        "duplicates": 0,
+        "invalid_responses": 0,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 15,
+        "elapsed_ms": 19453
+      },
+      {
+        "case": 9,
+        "exact": false,
+        "calls": 1,
+        "duplicates": 0,
+        "invalid_responses": 1,
+        "failed_tools": 1,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 53,
+        "elapsed_ms": 14166
+      },
+      {
+        "case": 10,
+        "exact": false,
+        "calls": 0,
+        "duplicates": 0,
+        "invalid_responses": 1,
+        "failed_tools": 0,
+        "recovered": false,
+        "grounded": false,
+        "generated_tokens": 2,
+        "elapsed_ms": 20056
+      }
+    ],
+    "totals": {
+      "exact": 0,
+      "calls": 3,
+      "duplicates": 0,
+      "invalid_responses": 5,
+      "failed_tools": 2,
+      "recovered": 0,
+      "grounded": 0,
+      "generated_tokens": 269,
+      "elapsed_ms": 202023
+    }
+  }
+}

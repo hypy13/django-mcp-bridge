@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+examples/shop/demo.sqlite3
+examples/inventory/demo.sqlite3

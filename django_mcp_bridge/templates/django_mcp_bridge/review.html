@@ -1,0 +1,59 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'django_mcp_bridge/panel.css' %}?v=18">
+{% endblock %}
+
+{% block content %}
+<section class="mcp-bridge-review card bg-base-100 border border-base-300 p-5 max-w-3xl" data-admin-theme="{{ admin_theme|default:'django' }}">
+    <a class="link" href="{% url 'django_mcp_bridge:index' %}">{% translate "MCP & Chat" %}</a>
+    <h1 class="text-xl font-semibold mt-3">{{ title }}</h1>
+    <dl class="my-3">
+        <dt>{% translate "Operation" %}</dt>
+        <dd class="font-mono">{{ preview.operation }}</dd>
+        <dt>{% translate "Status" %}</dt>
+        <dd>
+            {% if expired and preview.status == "awaiting_review" or expired and preview.status == "pending" %}
+                {% translate "Expired" %}
+            {% elif preview.status == "awaiting_review" %}
+                {% translate "Awaiting approval" %}
+            {% elif preview.status == "pending" and preview.approved_at %}
+                {% translate "Approved" %}
+            {% elif preview.status == "committed" %}
+                {% translate "Committed" %}
+            {% elif preview.status == "rejected" %}
+                {% translate "Rejected" %}
+            {% else %}
+                {{ preview.status|capfirst }}
+            {% endif %}
+        </dd>
+    </dl>
+    {% if error %}<p class="text-error" role="alert">{{ error }}</p>{% endif %}
+    <pre class="bg-base-200 rounded-box p-3 whitespace-pre-wrap break-words">{{ summary }}</pre>
+    {% if can_review or can_apply %}
+        {% for row in review_rows %}
+            <table class="table">
+                <caption>{% translate "Proposed changes" %} {{ row.id|default_if_none:"" }}</caption>
+                <thead><tr><th>{% translate "Field" %}</th><th>{% translate "Before" %}</th><th>{% translate "After" %}</th></tr></thead>
+                <tbody>{% for field, change in row.changes.items %}
+                    <tr><th>{{ field }}</th><td>{{ change.before|default_if_none:"—" }}</td><td>{{ change.after|default_if_none:"—" }}</td></tr>
+                {% endfor %}</tbody>
+            </table>
+        {% endfor %}
+        <p>{% translate "Only configured fields show values. Reject the change if you cannot verify its effects." %}</p>
+        <form method="post" class="mt-4 flex gap-2">
+            {% csrf_token %}
+            <button class="btn btn-primary" name="decision" value="approve">
+                {% if preview.channel == "chat" and preview.encrypted_inputs %}
+                    {% translate "Approve and apply" %}
+                {% else %}
+                    {% translate "Approve" %}
+                {% endif %}
+            </button>
+            {% if can_review %}<button class="btn" name="decision" value="reject">{% translate "Reject" %}</button>{% endif %}
+        </form>
+    {% endif %}
+</section>
+{% endblock %}

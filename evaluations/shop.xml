@@ -1,0 +1,42 @@
+<evaluation>
+  <qa_pair>
+    <question>Rank visible completed orders by summed amount per category. Return the top three category names, highest first, comma-separated without spaces.</question>
+    <answer>Books,Games,Tools</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Which active customer placed the most completed orders visible to the reporter? Return just the customer name.</question>
+    <answer>Ada</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Count active customer registrations in January and February 2025 by month. Return the two counts in chronological order separated by a slash.</question>
+    <answer>2/1</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>For products below their reorder threshold, how many units in total must be purchased to restore each to its threshold? Return an integer.</question>
+    <answer>6</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Find active customer Bea and follow her orders. Return the total visible amount across her completed orders as an integer.</question>
+    <answer>40</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Compare the average amount of visible completed orders in January and February 2025. Return the month with the larger average as YYYY-MM.</question>
+    <answer>2025-01</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Audit all product pages in ascending SKU order for gaps from P00. Return the number of distinct SKUs and last SKU separated by a slash.</question>
+    <answer>57/P56</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Ada appears in both the current and archived customer directories. Find the current registration date, excluding the archived entry. Return YYYY-MM-DD.</question>
+    <answer>2025-01-01</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>A previous export tried to sort products by the unsupported quantity field. Inspect the available sort fields, order by actual stock descending and return the SKU in second place.</question>
+    <answer>P55</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Reconcile the reporter's visible order count with the sum of all visible order amounts, including unfinished orders. Return count/total as integers.</question>
+    <answer>6/255</answer>
+  </qa_pair>
+</evaluation>
